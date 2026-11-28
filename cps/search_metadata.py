@@ -16,7 +16,6 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import concurrent.futures
 import importlib
 import inspect
 import json
@@ -31,6 +30,7 @@ from sqlalchemy.exc import InvalidRequestError, OperationalError
 from sqlalchemy.orm.attributes import flag_modified
 
 from cps.services.Metadata import Metadata
+from cps.services.parallel_runner import run_providers
 from cps.services.worker import WorkerThread
 from cps.tasks.metadata_fetch import TaskFetchMetadata
 from . import constants, logger, ub, web_server
@@ -157,20 +157,23 @@ def metadata_change_active_provider(prov_name):
 def metadata_search():
     query = request.form.to_dict().get("query")
     data = list()
+    statuses = list()
     active = current_user.view_settings.get("metadata", {})
     locale = get_locale()
     if query:
         static_cover = url_for("static", filename="generic_cover.jpg")
-        # ret = cl[0].search(query, static_cover, locale)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-            meta = {
-                executor.submit(c.search, query, static_cover, locale): c
-                for c in cl
-                if active.get(c.__id__, True)
-            }
-            for future in concurrent.futures.as_completed(meta):
-                data.extend(_serialize_metadata_records(future.result()))
-    return make_response(jsonify(data))
+        providers = [c for c in cl if active.get(c.__id__, True)]
+        # F4: 시간 제한·예외 격리는 run_providers가 맡는다 (cps/services/parallel_runner.py)
+        data, statuses = run_providers(
+            providers, query, static_cover, locale, _serialize_metadata_records
+        )
+    response = make_response(jsonify(data))
+    # 제공처별 상태(성공·오류·시간 초과, 소요 시간)는 응답 헤더로 보낸다.
+    # 본문은 기존과 같은 목록이라 화면(get_meta.js)은 그대로 동작한다.
+    response.headers["X-Metadata-Provider-Status"] = json.dumps(
+        statuses, separators=(",", ":")
+    )
+    return response
 
 
 # F6: fetch metadata for many books at once in a background task
