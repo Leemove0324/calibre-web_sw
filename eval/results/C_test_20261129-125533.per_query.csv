@@ -1,0 +1,51 @@
+﻿id,query,status,elapsed_s,result_count,rank,match,top1,top5,top1_source,top1_score,filled,filled_fields,compared,correct,wrong_fields,cover
+T01,채식주의자,ok,3.527,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T02,소년이 온다,ok,2.863,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T03,82년생 김지영,ok,2.613,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T04,아몬드,ok,2.517,10,3,isbn,False,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",0,0,,True
+T05,불편한 편의점,ok,3.092,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T06,달러구트 꿈 백화점,ok,3.143,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T07,작별하지 않는다,ok,2.63,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T08,하얼빈,ok,2.899,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T09,파친코 1,ok,2.542,5,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T10,나미야 잡화점의 기적,ok,2.247,7,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T11,미움받을 용기,ok,3.396,10,1,isbn_alt,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",3,3,,True
+T12,사피엔스,ok,2.562,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T13,정의란 무엇인가,ok,2.319,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T14,총 균 쇠,ok,2.641,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T15,역사의 쓸모,ok,3.157,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T16,지적 대화를 위한 넓고 얕은 지식,ok,3.174,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,4,publisher,True
+T17,공정하다는 착각,ok,1.612,7,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T18,돈의 속성,ok,2.139,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T19,아주 작은 습관의 힘,ok,2.842,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T20,팩트풀니스,ok,2.128,10,1,isbn_alt,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",3,3,,True
+T21,코스모스,ok,2.994,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T22,이기적 유전자,ok,2.359,10,1,isbn_alt,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",3,3,,True
+T23,물고기는 존재하지 않는다,ok,1.225,2,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T24,떨림과 울림,ok,1.46,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T25,랩 걸,ok,3.019,7,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T26,클린 코드,ok,1.895,10,1,isbn_alt,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",3,2,title,True
+T27,혼자 공부하는 파이썬,ok,1.212,6,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T28,Do it! 점프 투 파이썬,ok,2.022,6,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T29,이것이 자바다,ok,3.173,10,1,isbn_alt,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",3,3,,True
+T30,모던 자바스크립트 Deep Dive,ok,3.129,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T31,마당을 나온 암탉,ok,2.451,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T32,긴긴밤,ok,2.872,4,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T33,구름빵,ok,3.037,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T34,알사탕,ok,2.768,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T35,완득이,ok,1.365,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T36,우아한 거짓말,ok,2.626,9,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T37,시간을 파는 상점,ok,1.571,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T38,푸른 사자 와니니,ok,0.986,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T39,강아지똥,ok,2.309,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T40,해리 포터와 마법사의 돌 1,ok,2.931,10,2,isbn,False,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",0,0,,True
+T41,토지 1,ok,3.221,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T42,태백산맥 1,ok,2.134,10,7,isbn,False,False,kakao,,6,"title,authors,publisher,pubdate,isbn,cover",0,0,,True
+T43,데미안,ok,3.171,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T44,어린 왕자,ok,2.919,10,,,False,False,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",0,0,,True
+T45,1984,ok,3.371,20,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T46,칼의 노래,ok,2.469,10,1,isbn_alt,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",3,3,,True
+T47,채식주의자 리마스터판,ok,2.505,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T48,[개정증보판] 총 균 쇠,ok,2.816,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+T49,미움 받을 용기,ok,2.771,10,1,isbn_alt,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",3,3,,True
+T50,나의 라임 오렌지나무,ok,2.896,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True

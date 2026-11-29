@@ -1,0 +1,51 @@
+﻿id,query,status,elapsed_s,result_count,rank,match,top1,top5,top1_source,top1_score,filled,filled_fields,compared,correct,wrong_fields,cover
+T01,채식주의자,ok,4.561,10,8,isbn,False,False,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T02,소년이 온다,ok,2.978,10,3,isbn,False,True,douban,,5,"title,authors,publisher,isbn,cover",0,0,,False
+T03,82년생 김지영,ok,3.162,10,4,isbn,False,True,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T04,아몬드,ok,1.708,7,,,False,False,douban,,5,"title,authors,publisher,isbn,cover",0,0,,False
+T05,불편한 편의점,ok,2.372,10,9,isbn,False,False,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T06,달러구트 꿈 백화점,ok,3.093,10,,,False,False,douban,,5,"title,authors,isbn,cover,description",0,0,,False
+T07,작별하지 않는다,ok,3.087,10,3,isbn,False,True,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T08,하얼빈,ok,1.439,2,2,isbn,False,True,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T09,파친코 1,ok,3.703,10,,,False,False,douban,,5,"title,authors,publisher,isbn,cover",0,0,,False
+T10,나미야 잡화점의 기적,ok,2.475,10,8,isbn,False,False,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T11,미움받을 용기,ok,2.526,10,6,isbn_alt,False,False,douban,,5,"title,authors,isbn,cover,description",0,0,,False
+T12,사피엔스,ok,1.464,2,2,isbn,False,True,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T13,정의란 무엇인가,ok,2.339,10,5,isbn,False,True,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T14,총 균 쇠,ok,2.414,1,,,False,False,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T15,역사의 쓸모,ok,2.868,10,,,False,False,douban,,5,"title,authors,publisher,isbn,cover",0,0,,False
+T16,지적 대화를 위한 넓고 얕은 지식,ok,2.094,5,3,isbn,False,True,douban,,6,"title,authors,publisher,isbn,cover,description",0,0,,False
+T17,공정하다는 착각,error,2.217,0,,,False,False,,,0,,0,0,,False
+T18,돈의 속성,ok,3.005,0,,,False,False,,,0,,0,0,,False
+T19,아주 작은 습관의 힘,ok,2.873,0,,,False,False,,,0,,0,0,,False
+T20,팩트풀니스,ok,2.32,0,,,False,False,,,0,,0,0,,False
+T21,코스모스,ok,1.633,0,,,False,False,,,0,,0,0,,False
+T22,이기적 유전자,ok,1.751,0,,,False,False,,,0,,0,0,,False
+T23,물고기는 존재하지 않는다,ok,2.01,0,,,False,False,,,0,,0,0,,False
+T24,떨림과 울림,ok,2.726,0,,,False,False,,,0,,0,0,,False
+T25,랩 걸,ok,1.57,0,,,False,False,,,0,,0,0,,False
+T26,클린 코드,ok,1.631,0,,,False,False,,,0,,0,0,,False
+T27,혼자 공부하는 파이썬,ok,1.775,0,,,False,False,,,0,,0,0,,False
+T28,Do it! 점프 투 파이썬,ok,2.083,0,,,False,False,,,0,,0,0,,False
+T29,이것이 자바다,ok,1.571,0,,,False,False,,,0,,0,0,,False
+T30,모던 자바스크립트 Deep Dive,ok,4.32,10,,,False,False,lubimyczytac,,6,"title,authors,publisher,pubdate,cover,description",0,0,,True
+T31,마당을 나온 암탉,ok,1.68,0,,,False,False,,,0,,0,0,,False
+T32,긴긴밤,ok,1.442,0,,,False,False,,,0,,0,0,,False
+T33,구름빵,ok,2.708,1,,,False,False,lubimyczytac,,7,"title,authors,publisher,pubdate,isbn,cover,description",0,0,,True
+T34,알사탕,ok,1.892,0,,,False,False,,,0,,0,0,,False
+T35,완득이,ok,1.491,0,,,False,False,,,0,,0,0,,False
+T36,우아한 거짓말,ok,2.394,0,,,False,False,,,0,,0,0,,False
+T37,시간을 파는 상점,ok,1.633,0,,,False,False,,,0,,0,0,,False
+T38,푸른 사자 와니니,ok,1.616,0,,,False,False,,,0,,0,0,,False
+T39,강아지똥,ok,1.509,0,,,False,False,,,0,,0,0,,False
+T40,해리 포터와 마법사의 돌 1,ok,3.078,0,,,False,False,,,0,,0,0,,False
+T41,토지 1,ok,2.769,0,,,False,False,,,0,,0,0,,False
+T42,태백산맥 1,ok,2.878,0,,,False,False,,,0,,0,0,,False
+T43,데미안,ok,1.504,0,,,False,False,,,0,,0,0,,False
+T44,어린 왕자,ok,1.814,0,,,False,False,,,0,,0,0,,False
+T45,1984,ok,3.546,10,,,False,False,lubimyczytac,,7,"title,authors,publisher,pubdate,isbn,cover,description",0,0,,True
+T46,칼의 노래,ok,1.664,0,,,False,False,,,0,,0,0,,False
+T47,채식주의자 리마스터판,ok,2.115,0,,,False,False,,,0,,0,0,,False
+T48,[개정증보판] 총 균 쇠,ok,2.354,0,,,False,False,,,0,,0,0,,False
+T49,미움 받을 용기,ok,1.785,0,,,False,False,,,0,,0,0,,False
+T50,나의 라임 오렌지나무,ok,1.754,0,,,False,False,,,0,,0,0,,False

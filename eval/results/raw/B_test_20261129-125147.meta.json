@@ -1,0 +1,20 @@
+{
+  "condition": "B",
+  "set": "test",
+  "providers": [
+    "google",
+    "amazon",
+    "comicvine",
+    "douban",
+    "lubimyczytac",
+    "kakao",
+    "nlgo"
+  ],
+  "server": "http://127.0.0.1:8083",
+  "started_at": "2026-11-29T12:51:47+09:00",
+  "samples": 50,
+  "check_covers": true,
+  "pause_s": 0.5,
+  "git_commit": "70a52e98",
+  "finished_at": "2026-11-29T12:55:16+09:00"
+}
