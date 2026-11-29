@@ -132,6 +132,42 @@ def test_subtitle_on_one_side_still_matches():
     assert bs.score_record(r, title="사피엔스") >= 0.85
 
 
+def test_result_notes_in_brackets_are_ignored():
+    plain = bs.score_record(record("불편한 편의점"), title="불편한 편의점")
+    for found in ("불편한 편의점(벚꽃 에디션)", "불편한 편의점(리커버:K)",
+                  "불편한 편의점 [양장본 HardCover]"):
+        assert bs.score_record(record(found), title="불편한 편의점") == plain
+
+
+def test_volume_note_in_brackets_keeps_volume():
+    assert bs._title_similarity("토지 1", "토지 1(1부 1권)") == 1.0
+    assert bs._title_similarity("토지 1", "토지 2(1부 2권)") < 0.7
+
+
+@pytest.mark.parametrize("found", [
+    "불편한 편의점(큰글자도서)",
+    "불편한 편의점 큰글씨책",
+    "불편한 편의점(e오디오북)",
+    "불편한 편의점 요약본",
+    "불편한 편의점 필사집",
+    "불편한 편의점 1~2권 세트",
+])
+def test_other_format_is_penalized(found):
+    assert bs._title_similarity("불편한 편의점", found) <= bs.FORMAT_PENALTY
+
+
+def test_format_asked_in_query_is_not_penalized():
+    assert bs._title_similarity("불편한 편의점 큰글자도서", "불편한 편의점(큰글자도서)") == 1.0
+
+
+def test_rank_prefers_regular_edition_over_other_format():
+    big = full_record("불편한 편의점(큰글자도서)", ["김호연"], "9791161571331", source="kakao")
+    regular = full_record("불편한 편의점(벚꽃 에디션)", ["김호연"], "9791161571188", source="kakao")
+    audio = full_record("불편한 편의점(e오디오북)", ["김호연"], "9791161579999", source="kakao")
+    ranked = bs.rank_records([big, audio, regular], title="불편한 편의점")
+    assert ranked[0][0].title == "불편한 편의점(벚꽃 에디션)"
+
+
 def test_unrelated_title_scores_low():
     r = full_record("코스모스", ["칼 세이건"], "9788983711892")
     assert bs.score_record(r, title="채식주의자", authors=["한강"]) < 0.5
