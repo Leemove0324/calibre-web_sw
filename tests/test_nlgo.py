@@ -59,6 +59,15 @@ def test_parse_authors():
     assert NationalLibrary._parse_authors(None) == []
 
 
+def test_parse_authors_removes_roles_and_translators():
+    # "지은이:" 같은 역할어는 떼고, 옮긴이는 저자에서 뺀다
+    assert NationalLibrary._parse_authors("지은이: 홍길동 ; 옮긴이: 김철수") == ["홍길동"]
+    assert NationalLibrary._parse_authors(
+        "지은이: 기시미 이치로, 고가 후미타케 ; 옮긴이: 전경아"
+    ) == ["기시미 이치로", "고가 후미타케"]
+    assert NationalLibrary._parse_authors("옮긴이: 김철수") == []
+
+
 def test_parse_date():
     assert NationalLibrary._parse_date("20151030") == "2015-10-30"
     assert NationalLibrary._parse_date("") == ""
