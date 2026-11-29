@@ -180,6 +180,24 @@ def test_search_route_skips_providers_without_key(admin_client, calibre_library,
     response = admin_client.post("/metadata/search", data={"query": "소년이 온다"})
     assert response.status_code == 200
     assert asked == ["with_key"]
+    # F4의 제공처별 상태에도 키 없는 제공처는 나오지 않는다
+    assert '"without_key"' not in response.headers["X-Metadata-Provider-Status"]
+
+
+def test_search_route_uses_timeout_from_settings(admin_client, calibre_library, settings, monkeypatch):
+    """F4 병렬 실행기의 전체 기한은 관리자 설정의 시간 제한을 따른다."""
+    import cps.search_metadata as sm
+    seen = {}
+
+    def fake_run(providers, query, cover, locale, timeout):
+        seen["timeout"] = timeout
+        return [], []
+
+    monkeypatch.setattr(sm, "run_providers", fake_run)
+    settings.config_metadata_timeout = 9
+    response = admin_client.post("/metadata/search", data={"query": "소년이 온다"})
+    assert response.status_code == 200
+    assert seen["timeout"] == 9
 
 
 def test_bulk_task_uses_threshold_from_settings(admin_client, calibre_library, settings, monkeypatch):

@@ -16,7 +16,6 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import concurrent.futures
 import importlib
 import inspect
 import json
@@ -35,6 +34,7 @@ from cps.services.Metadata import Metadata
 from cps.services import metadata_history
 from cps.services.worker import WorkerThread, STAT_WAITING, STAT_STARTED
 from cps.services.book_search import rank_records  # F3: 결과 통합·순위화
+from cps.services.parallel_runner import run_providers  # F4: 병렬 실행·시간 제한
 from cps.tasks.metadata_fetch import TaskFetchMetadata
 from . import calibre_db, constants, logger, ub, web_server
 from .render_template import render_title_template
@@ -165,6 +165,7 @@ def metadata_change_active_provider(prov_name):
 def metadata_search():
     query = request.form.to_dict().get("query")
     data = list()
+    statuses = list()
     active = current_user.view_settings.get("metadata", {})
     locale = get_locale()
     if query:
@@ -172,15 +173,12 @@ def metadata_search():
         analysis = analyze_query(query)
         query = analysis.isbn13 or analysis.title or query
         static_cover = url_for("static", filename="generic_cover.jpg")
-        # ret = cl[0].search(query, static_cover, locale)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-            meta = {
-                executor.submit(c.search, query, static_cover, locale): c
-                for c in cl
-                if active.get(c.__id__, True) and c.is_configured()  # F8: skip providers without a key
-            }
-            for future in concurrent.futures.as_completed(meta):
-                data.extend(r for r in (future.result() or []) if r)
+        # F8: 키가 필요한데 없는 제공처는 부르지 않는다
+        providers = [c for c in cl if active.get(c.__id__, True) and c.is_configured()]
+        # F4: 시간 제한·예외 격리. 직렬화 전의 원본 기록(MetaRecord)을 돌려받는다.
+        # F8: 전체 기한은 관리자 설정의 시간 제한(기본 5초)을 따른다.
+        data, statuses = run_providers(providers, query, static_cover, locale,
+                                       timeout=metadata_settings.timeout())
         # F3: 같은 ISBN 결과를 합치고 점수 높은 순으로 정렬
         ranked = rank_records(data, isbn=analysis.isbn13, title=analysis.title)
         data = []
@@ -188,7 +186,13 @@ def metadata_search():
             item = _serialize_metadata_records([record])[0]
             item["score"] = score
             data.append(item)
-    return make_response(jsonify(data))
+    response = make_response(jsonify(data))
+    # F4: 제공처별 상태(성공·오류·시간 초과, 소요 시간)는 응답 헤더로 보낸다.
+    # 본문은 기존과 같은 목록이라 화면(get_meta.js)은 그대로 동작한다.
+    response.headers["X-Metadata-Provider-Status"] = json.dumps(
+        statuses, separators=(",", ":")
+    )
+    return response
 
 
 # F6: fetch metadata for many books at once in a background task
