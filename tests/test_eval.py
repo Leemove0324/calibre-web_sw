@@ -260,3 +260,15 @@ def test_gold_alt_isbns_are_valid_and_distinct():
         alts = (row.get("isbn13_alt") or "").split()
         assert all(evallib.isbn13(a) == a for a in alts), row["id"]
         assert row["isbn13"] not in alts, row["id"]
+
+
+@pytest.mark.parametrize("label", ["A", "D", "D-fix", "C-dev2"])
+def test_condition_label_accepts_variants(label):
+    assert collect.condition_label(label) == label
+
+
+@pytest.mark.parametrize("label", ["E", "d", "D_fix", "D-", "../D", ""])
+def test_condition_label_rejects_bad_names(label):
+    import argparse
+    with pytest.raises(argparse.ArgumentTypeError):
+        collect.condition_label(label)

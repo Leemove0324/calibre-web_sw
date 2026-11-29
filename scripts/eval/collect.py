@@ -30,6 +30,16 @@ EVAL_DIR = os.path.join(REPO_DIR, "eval")
 DESCRIPTION_KEEP = 300  # 소개는 길어서 앞부분만 저장 (M3는 비었는지만 본다)
 
 
+_CONDITION = re.compile(r"^[A-D](-[A-Za-z0-9]+)?$")
+
+
+def condition_label(value):
+    """조건 이름: A~D, 또는 변형 비교용 접미사를 붙인 이름(D-fix). 파일 이름에 그대로 쓰인다."""
+    if not _CONDITION.match(value or ""):
+        raise argparse.ArgumentTypeError("조건은 A~D 또는 'D-fix'처럼 써야 합니다: {!r}".format(value))
+    return value
+
+
 def read_samples(path):
     with open(path, encoding="utf-8-sig", newline="") as f:
         rows = [r for r in csv.DictReader(f) if (r.get("id") or "").strip()]
@@ -133,7 +143,8 @@ def run(client, samples, check_covers=False, pause=0.0, log=print):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="평가 검색 결과 수집 (F9)")
-    parser.add_argument("--condition", required=True, choices=["A", "B", "C", "D"])
+    parser.add_argument("--condition", required=True, type=condition_label,
+                        help="A~D, 같은 조건의 변형은 접미사를 붙인다 (예: D-fix)")
     parser.add_argument("--set", required=True, choices=["dev", "test"], help="dev(개발용 20권) / test(평가용 50권)")
     parser.add_argument("--providers", required=True, help="켤 제공처 id, 쉼표로 구분 (예: google,comicvine,kakao)")
     parser.add_argument("--server", default="http://127.0.0.1:8083")

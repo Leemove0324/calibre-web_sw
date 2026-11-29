@@ -1,0 +1,21 @@
+﻿id,query,status,elapsed_s,result_count,rank,match,top1,top5,top1_source,top1_score,filled,filled_fields,compared,correct,wrong_fields,cover
+D01,아버지의 해방일지,ok,3.571,6,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D02,쇼코의 미소,ok,3.04,2,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D03,지구 끝의 온실,ok,3.35,4,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D04,시선으로부터,ok,3.168,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D05,넛지,ok,3.641,13,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D06,말의 품격,ok,2.591,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D07,트렌드 코리아 2024,ok,5.176,26,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D08,피로 사회,ok,1.745,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D09,김상욱의 양자 공부,ok,3.36,2,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D10,이것이 취업을 위한 코딩 테스트다 with 파이썬,ok,4.067,14,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D11,엔트로피,ok,2.626,10,1,isbn_alt,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",3,3,,True
+D12,부분과 전체,ok,3.309,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,3,"authors,publisher",True
+D13,수상한 아파트,ok,3.227,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D14,나쁜 어린이 표,ok,1.692,9,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D15,책 먹는 여우,ok,3.351,13,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D16,몽실 언니,ok,1.764,10,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D17,토지 2,ok,3.345,23,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D18,위대한 개츠비,ok,3.256,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D19,노인과 바다,ok,4.212,12,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
+D20,[리커버] 이방인,ok,3.918,11,1,isbn,True,True,kakao,,7,"title,authors,publisher,pubdate,isbn,cover,description",5,5,,True
