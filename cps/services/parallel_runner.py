@@ -43,8 +43,12 @@ def _run_one(provider, query, cover, locale, serialize):
     """제공처 하나를 실행한다. 어떤 에러가 나도 밖으로 던지지 않고 상태로 돌려준다."""
     started = time.monotonic()
     try:
-        records = serialize(provider.search(query, cover, locale))
-        status, error = STATUS_OK, ""
+        found = provider.search(query, cover, locale)
+        if found is None:
+            # 제공처가 실패를 None으로 알린 경우(예: 요청 오류)는 "결과 0건"과 구분해 오류로 표시한다.
+            records, status, error = [], STATUS_ERROR, "NoResponse"
+        else:
+            records, status, error = serialize(found), STATUS_OK, ""
     except Exception as e:
         records, status, error = [], STATUS_ERROR, type(e).__name__
     return records, status, error, time.monotonic() - started

@@ -152,8 +152,8 @@ def test_search_by_isbn_strips_hyphens(monkeypatch):
     assert captured["params"]["target"] == "isbn"
 
 
-def test_search_returns_empty_on_bad_json(monkeypatch):
-    # 카카오가 JSON이 아닌 답(오류 페이지 등)을 줘도 죽지 않고 빈 목록을 돌려줘야 한다.
+def test_search_returns_none_on_bad_json(monkeypatch):
+    # 카카오가 JSON이 아닌 답(오류 페이지 등)을 줘도 죽지 않고 None(실패)을 돌려줘야 한다.
     # 예외가 밖으로 나가면 다른 제공처 결과까지 같이 실패한다.
     monkeypatch.setenv("KAKAO_REST_API_KEY", "dummy-key")
 
@@ -161,17 +161,17 @@ def test_search_returns_empty_on_bad_json(monkeypatch):
         return FakeResponse(error=ValueError("JSON이 아님"))
 
     monkeypatch.setattr("cps.metadata_provider.kakao.requests.get", fake_get)
-    assert Kakao().search("미움받을 용기", locale="en") == []
+    assert Kakao().search("미움받을 용기", locale="en") is None
 
 
-def test_search_returns_empty_on_request_error(monkeypatch):
+def test_search_returns_none_on_request_error(monkeypatch):
     monkeypatch.setenv("KAKAO_REST_API_KEY", "dummy-key")
 
     def fake_get(*args, **kwargs):
         raise RuntimeError("네트워크 오류")
 
     monkeypatch.setattr("cps.metadata_provider.kakao.requests.get", fake_get)
-    assert Kakao().search("미움받을 용기", locale="en") == []
+    assert Kakao().search("미움받을 용기", locale="en") is None
 
 
 # ---------- 저장해 둔 실제 응답 (있을 때만) ----------

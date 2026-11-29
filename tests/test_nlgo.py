@@ -59,6 +59,15 @@ def test_parse_authors():
     assert NationalLibrary._parse_authors(None) == []
 
 
+def test_parse_authors_removes_roles_and_translators():
+    # "지은이:" 같은 역할어는 떼고, 옮긴이는 저자에서 뺀다
+    assert NationalLibrary._parse_authors("지은이: 홍길동 ; 옮긴이: 김철수") == ["홍길동"]
+    assert NationalLibrary._parse_authors(
+        "지은이: 기시미 이치로, 고가 후미타케 ; 옮긴이: 전경아"
+    ) == ["기시미 이치로", "고가 후미타케"]
+    assert NationalLibrary._parse_authors("옮긴이: 김철수") == []
+
+
 def test_parse_date():
     assert NationalLibrary._parse_date("20151030") == "2015-10-30"
     assert NationalLibrary._parse_date("") == ""
@@ -152,22 +161,22 @@ def test_search_by_isbn(monkeypatch):
     assert "title" not in captured["params"]
 
 
-def test_search_returns_empty_on_request_error(monkeypatch):
+def test_search_returns_none_on_request_error(monkeypatch):
     monkeypatch.setenv("NLGO_CERT_KEY", "dummy-key")
 
     def fake_get(*args, **kwargs):
         raise RuntimeError("네트워크 오류")
 
     monkeypatch.setattr("cps.metadata_provider.nlgo.requests.get", fake_get)
-    assert NationalLibrary().search("미움받을 용기") == []
+    assert NationalLibrary().search("미움받을 용기") is None
 
 
-def test_search_returns_empty_on_bad_json(monkeypatch):
-    # 서버가 JSON이 아닌 답을 줘도 에러로 죽지 않고 빈 목록을 돌려줘야 한다
+def test_search_returns_none_on_bad_json(monkeypatch):
+    # 서버가 JSON이 아닌 답을 줘도 에러로 죽지 않고 None(실패)을 돌려줘야 한다
     monkeypatch.setenv("NLGO_CERT_KEY", "dummy-key")
 
     def fake_get(*args, **kwargs):
         return FakeResponse(error=ValueError("JSON이 아님"))
 
     monkeypatch.setattr("cps.metadata_provider.nlgo.requests.get", fake_get)
-    assert NationalLibrary().search("미움받을 용기") == []
+    assert NationalLibrary().search("미움받을 용기") is None

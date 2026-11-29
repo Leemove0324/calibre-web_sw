@@ -134,3 +134,18 @@ def test_default_returns_raw_records_without_none():
     records, statuses = run_providers([Raw("raw")], "q", "cover", "en")
     assert records == [object_a, object_b]
     assert statuses[0]["count"] == 2
+
+
+def test_none_result_is_reported_as_error_and_others_still_returned():
+    # 제공처가 실패를 None으로 알리면 상태는 error(0건), 나머지 제공처 결과는 그대로 돌려준다.
+    class Failing(FakeProvider):
+        def search(self, query, cover="", locale="en"):
+            return None
+
+    good = FakeProvider("good", results=["a"])
+    records, statuses = run_providers([Failing("none"), good], "q", "cover", "en")
+    by_id = {s["id"]: s for s in statuses}
+    assert by_id["none"]["status"] == "error"
+    assert by_id["none"]["count"] == 0
+    assert by_id["good"]["status"] == "ok"
+    assert records == ["a"]

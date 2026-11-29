@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
- 
+
 #  This file is part of the Calibre-Web fork of 공개SW실무 4조
 #  (https://github.com/janeczku/calibre-web)
 #
@@ -15,7 +15,7 @@
 #
 #  You should have received a copy of the GNU General Public License
 #  along with this program. If not, see <http://www.gnu.org/licenses/>.
- 
+
 # 국립중앙도서관 ISBN 서지정보 API (계획서 표 25, 확장 기능 E1)
 # 인증키(cert_key)는 코드에 적지 않고 환경 변수로만 읽는다.
 #
@@ -25,15 +25,15 @@
 import os
 from datetime import datetime
 from typing import Dict, List, Optional
- 
+
 import requests
- 
+
 from cps import logger
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
- 
+
 log = logger.create()
- 
- 
+
+
 class NationalLibrary(Metadata):
     __name__ = "National Library of Korea"
     __id__ = "nlgo"
@@ -43,14 +43,15 @@ class NationalLibrary(Metadata):
     API_KEY_ENV = "NLGO_CERT_KEY"  # 환경 변수 이름
     TIMEOUT = 5  # 응답이 없을 때 무한정 기다리지 않도록 (초)
     PAGE_SIZE = 10  # 한 번에 가져올 책 수
- 
+    NON_AUTHOR_ROLES = ("옮긴이", "역자", "번역")  # 저자 목록에서 뺄 역할
+
     def search(
         self, query: str, generic_cover: str = "", locale: str = "en"
     ) -> Optional[List[MetaRecord]]:
         val = list()
         if not self.active:
             return val
- 
+
         api_key = os.environ.get(NationalLibrary.API_KEY_ENV, "")
         if not api_key:
             log.warning(
@@ -58,11 +59,11 @@ class NationalLibrary(Metadata):
                 NationalLibrary.API_KEY_ENV,
             )
             return val
- 
+
         query = query.strip()
         if not query:
             return val
- 
+
         params = {
             "cert_key": api_key,
             "result_style": "json",
@@ -73,7 +74,7 @@ class NationalLibrary(Metadata):
             params["isbn"] = query.replace("-", "").replace(" ", "")
         else:
             params["title"] = query
- 
+
         try:
             results = requests.get(
                 NationalLibrary.SEARCH_URL,
@@ -84,18 +85,18 @@ class NationalLibrary(Metadata):
             documents = results.json().get("docs", [])
         except Exception as e:
             log.warning(e)
-            return []
- 
+            return None  # 실패는 None으로 알린다(빈 목록은 "결과 없음")
+
         for result in documents:
             val.append(
                 self._parse_search_result(result=result, generic_cover=generic_cover)
             )
         return val
- 
+
     def _parse_search_result(self, result: Dict, generic_cover: str) -> MetaRecord:
         isbn = result.get("EA_ISBN", "") or ""
         record_id = isbn or result.get("CONTROL_NO", "") or result.get("TITLE", "")
- 
+
         match = MetaRecord(
             id=record_id,
             title=result.get("TITLE", ""),
@@ -107,7 +108,7 @@ class NationalLibrary(Metadata):
                 link=NationalLibrary.META_URL,
             ),
         )
- 
+
         cover = result.get("TITLE_URL", "") or ""
         match.cover = cover.replace("http://", "https://") if cover else generic_cover
         match.publisher = result.get("PUBLISHER", "") or ""
@@ -116,26 +117,38 @@ class NationalLibrary(Metadata):
         match.series_index = self._parse_series_index(result.get("VOL", ""))
         kdc = result.get("KDC", "")
         match.tags = ["KDC " + kdc] if kdc else []
- 
+
         match.identifiers = {"nlgo": record_id}
         if isbn:
             match.identifiers["isbn"] = isbn
         return match
- 
+
     @staticmethod
     def _is_isbn(query: str) -> bool:
         # 하이픈과 공백을 빼고 10자리 또는 13자리 숫자면 ISBN으로 본다.
         digits = query.replace("-", "").replace(" ", "")
         return len(digits) in (10, 13) and digits[:-1].isdigit()
- 
+
     @staticmethod
     def _parse_authors(value: str) -> List[str]:
-        # 저자가 "홍길동;김철수"처럼 구분자로 이어져 올 수 있어 나눠서 쓴다.
+        # 저자가 "지은이: 홍길동, 김영희 ; 옮긴이: 김철수"처럼 역할과 함께 올 수 있다.
+        # 역할 이름은 떼고, 옮긴이 등은 저자 목록에서 뺀다.
         if not value:
             return []
-        parts = value.replace(";", ",").split(",")
-        return [p.strip() for p in parts if p.strip()]
- 
+        authors = []
+        for part in value.split(";"):
+            part = part.strip()
+            if not part:
+                continue
+            role = ""
+            if ":" in part:
+                role, part = part.split(":", 1)
+                role = role.strip()
+            if role in NationalLibrary.NON_AUTHOR_ROLES:
+                continue
+            authors.extend(name.strip() for name in part.split(",") if name.strip())
+        return authors
+
     @staticmethod
     def _parse_date(value: str) -> str:
         # "20151030" 형태를 "2015-10-30"으로 바꾼다. 형식이 다르면 빈 값으로 둔다.
@@ -143,7 +156,7 @@ class NationalLibrary(Metadata):
             return datetime.strptime(value, "%Y%m%d").strftime("%Y-%m-%d")
         except (ValueError, TypeError):
             return ""
- 
+
     @staticmethod
     def _parse_series_index(value: str) -> float:
         # 권차가 숫자면 그 값을, 아니면 1을 쓴다.
@@ -151,4 +164,3 @@ class NationalLibrary(Metadata):
             return float(value)
         except (ValueError, TypeError):
             return 1
- 
