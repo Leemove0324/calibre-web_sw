@@ -35,7 +35,8 @@ STATUS_TIMEOUT = "timeout"
 
 
 def _default_serialize(records):
-    return list(records or [])
+    # 변환하지 않고 None(빈 값)만 걸러 원본 기록을 그대로 돌려준다.
+    return [record for record in (records or []) if record]
 
 
 def _run_one(provider, query, cover, locale, serialize):

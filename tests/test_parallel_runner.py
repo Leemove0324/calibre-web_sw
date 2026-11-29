@@ -122,3 +122,15 @@ def test_status_has_expected_fields():
     assert statuses[0]["id"] == "a"
     assert statuses[0]["name"] == "A"
     assert statuses[0]["elapsed"] >= 0
+
+
+def test_default_returns_raw_records_without_none():
+    # F3 순위화는 변환 전 원본 기록이 필요하므로, 기본값은 None만 걸러 그대로 돌려준다.
+    class Raw(FakeProvider):
+        def search(self, query, cover="", locale="en"):
+            return [object_a, None, object_b]
+
+    object_a, object_b = object(), object()
+    records, statuses = run_providers([Raw("raw")], "q", "cover", "en")
+    assert records == [object_a, object_b]
+    assert statuses[0]["count"] == 2
