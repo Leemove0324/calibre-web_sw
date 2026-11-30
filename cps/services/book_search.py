@@ -80,16 +80,24 @@ def completeness(record):
 # ---------------------------------------------------------------------------
 
 _NUMBER = re.compile(r"\d+")
+# 결과 제목의 괄호 안 설명('(벚꽃 에디션)', '(1부 1권)', '(양장본 HardCover)')은 비교에서 뺀다.
+_RESULT_NOTE = re.compile(r"[\(\[（【〔][^\)\]）】〕]*[\)\]）】〕]")
+# 검색한 책과 다른 형태(큰글자·오디오북·요약본 등). 검색어에 없는데 결과에 있으면 제목 점수를 깎는다.
+_FORMAT = re.compile(r"큰\s*글[자씨]|대활자|오디오\s*북|체험판|요약\s*본|필사|세트|점자|전자책|e\s*-?\s*book",
+                     re.IGNORECASE)
+FORMAT_PENALTY = 0.5
 
 
 def _title_similarity(wanted, found):
     """T: 띄어쓰기·구두점·판 표기를 무시한 제목 유사도 (0~1).
 
     부제까지 비교한 값과 본제목끼리 비교한 값 중 큰 쪽을 쓴다.
+    결과 제목의 괄호 안 설명은 빼고 비교함 (판 이름이 무엇이든 같은 책이면 같은 점수).
     검색한 제목의 숫자(권차 '토지 2', 연도 '트렌드 코리아 2024')가 결과에 없으면 깎는다.
+    검색어에 없는 형태 표기(큰글자·오디오북·요약본 등)가 결과에 있으면 깎는다.
     """
     want = analyze_query(wanted)
-    got = analyze_query(found)
+    got = analyze_query(_RESULT_NOTE.sub(" ", str(found or "")))
     if not want.key or not got.key:
         return 0.0
     best = max(SequenceMatcher(None, want.key, got.key).ratio(),
@@ -97,6 +105,8 @@ def _title_similarity(wanted, found):
     numbers = set(_NUMBER.findall(want.title))
     if numbers and not numbers <= set(_NUMBER.findall(got.title)):
         best *= 0.6
+    if _FORMAT.search(str(found or "")) and not _FORMAT.search(str(wanted or "")):
+        best *= FORMAT_PENALTY
     return best
 
 
@@ -238,7 +248,10 @@ def _ask_all(providers, query_for, locale):
             except Exception:  # 제공처 하나가 고장 나도 나머지 결과는 쓴다
                 errors += 1
                 continue
-            records.extend(r for r in (found or []) if r)
+            if found is None:  # F4(#31): 요청이 실패한 제공처는 None을 돌려준다 ("결과 0건"과 다름)
+                errors += 1
+                continue
+            records.extend(r for r in found if r)
     return records, asked, errors
 
 
