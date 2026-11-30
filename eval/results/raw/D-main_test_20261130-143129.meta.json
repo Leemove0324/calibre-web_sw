@@ -1,0 +1,20 @@
+{
+  "condition": "D-main",
+  "set": "test",
+  "providers": [
+    "google",
+    "amazon",
+    "comicvine",
+    "douban",
+    "lubimyczytac",
+    "kakao",
+    "nlgo"
+  ],
+  "server": "http://127.0.0.1:8083",
+  "started_at": "2026-11-30T14:31:29+09:00",
+  "samples": 50,
+  "check_covers": true,
+  "pause_s": 0.5,
+  "git_commit": "0a522275",
+  "finished_at": "2026-11-30T14:35:27+09:00"
+}
