@@ -118,6 +118,31 @@ python scripts/eval/score.py eval/results/raw/A_test_*.jsonl
   - M9: F7 되돌리기
   - M10: CI의 커버리지 검사 (`scripts/check_coverage.py`)
 
+### M8·M9 측정 (`scripts/eval/m8_bulk.py`)
+
+F6 일괄 가져오기를 평가용 50권에 실제로 돌려 시간과 자동 적용 정밀도(M8)를 재고, 이어서 F7 되돌리기로 원래 값과 같아지는지(M9) 확인한다.
+
+```
+# 1) 시험 서재 만들기: 평가용 50권, 제목·저자만 있고 나머지는 빈 칸 (새 폴더)
+python scripts/eval/m8_bulk.py make-library ../m8-library
+
+# 2) 서버 실행 (키는 환경 변수로만), 관리자 > 데이터베이스 설정에서 ../m8-library 연결
+$env:KAKAO_REST_API_KEY = Read-Host "Kakao key"
+python cps.py -i 127.0.0.1 -p <app.db 경로>
+
+# 3) 다른 창에서 측정 (+ 되돌리기로 M9)
+$env:EVAL_SERVER_COMMIT = git rev-parse --short HEAD
+python scripts/eval/m8_bulk.py run --library ../m8-library --revert
+```
+
+- 측정 중에는 `--providers`(기본 `kakao,nlgo`)만 켜고, 끝나면 원래대로 되돌린다.
+- 시간: 작업 등록부터 끝날 때까지 (목표 180초 이하).
+- 자동 적용 정밀도: 자동 적용된 책 중 정답 도서를 고른 비율 (목표 98% 이상).
+  - F6가 ISBN을 채웠으면 정답 도서 판정(위)과 같은 규칙: `isbn13` 또는 `isbn13_alt`와 같으면 정답
+  - ISBN 없이 적용됐으면 채운 출판사가 정답표와 같은지로 판정, 비교할 것이 없으면 "판정 불가"로 따로 센다
+- 다시 측정할 때는 새 폴더로 서재를 다시 만든다 (이미 채워진 책이 있으면 멈춘다).
+- 결과는 `eval/results/m8/m8_<시각>.json`(요약·책별), `.csv`(책별)에 남는다.
+
 ## 5. 기록
 
 - `results/raw/`의 원본은 지우지 않고 커밋한다. 채점 규칙이나 정답표가 바뀌어도 다시 채점할 수 있게 하기 위해서다.
