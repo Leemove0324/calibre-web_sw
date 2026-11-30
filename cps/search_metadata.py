@@ -16,7 +16,6 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import concurrent.futures
 import importlib
 import inspect
 import json
@@ -31,10 +30,16 @@ from sqlalchemy.exc import InvalidRequestError, OperationalError
 from sqlalchemy.orm.attributes import flag_modified
 
 from cps.services.Metadata import Metadata
-from cps.services.worker import WorkerThread
+from cps.services import metadata_history
+from cps.services.worker import WorkerThread, STAT_WAITING, STAT_STARTED
+from cps.services.book_search import rank_records  # F3: 결과 통합·순위화
+from cps.services.parallel_runner import run_providers  # F4: 병렬 실행·시간 제한
 from cps.tasks.metadata_fetch import TaskFetchMetadata
-from . import constants, logger, ub, web_server
+from . import calibre_db, constants, logger, ub, web_server
+from .render_template import render_title_template
 from .usermanagement import user_login_required
+# F2: 검색어 정리
+from cps.services.query_analyzer import analyze_query
 
 
 meta = Blueprint("metadata", __name__)
@@ -157,20 +162,31 @@ def metadata_change_active_provider(prov_name):
 def metadata_search():
     query = request.form.to_dict().get("query")
     data = list()
+    statuses = list()
     active = current_user.view_settings.get("metadata", {})
     locale = get_locale()
     if query:
+        # F2: 판 표기·인용 부호를 지운 검색어 (맞는 ISBN이면 ISBN-13)
+        analysis = analyze_query(query)
+        query = analysis.isbn13 or analysis.title or query
         static_cover = url_for("static", filename="generic_cover.jpg")
-        # ret = cl[0].search(query, static_cover, locale)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-            meta = {
-                executor.submit(c.search, query, static_cover, locale): c
-                for c in cl
-                if active.get(c.__id__, True)
-            }
-            for future in concurrent.futures.as_completed(meta):
-                data.extend(_serialize_metadata_records(future.result()))
-    return make_response(jsonify(data))
+        providers = [c for c in cl if active.get(c.__id__, True)]
+        # F4: 시간 제한·예외 격리. 직렬화 전의 원본 기록(MetaRecord)을 돌려받는다.
+        data, statuses = run_providers(providers, query, static_cover, locale)
+        # F3: 같은 ISBN 결과를 합치고 점수 높은 순으로 정렬
+        ranked = rank_records(data, isbn=analysis.isbn13, title=analysis.title)
+        data = []
+        for record, score in ranked:
+            item = _serialize_metadata_records([record])[0]
+            item["score"] = score
+            data.append(item)
+    response = make_response(jsonify(data))
+    # F4: 제공처별 상태(성공·오류·시간 초과, 소요 시간)는 응답 헤더로 보낸다.
+    # 본문은 기존과 같은 목록이라 화면(get_meta.js)은 그대로 동작한다.
+    response.headers["X-Metadata-Provider-Status"] = json.dumps(
+        statuses, separators=(",", ":")
+    )
+    return response
 
 
 # F6: fetch metadata for many books at once in a background task
@@ -194,7 +210,8 @@ def metadata_bulk_fetch():
     # same provider on/off choice as /metadata/search (the user's metadata view settings)
     active = current_user.view_settings.get("metadata", {})
     provider_ids = [c.__id__ for c in cl if active.get(c.__id__, True)]
-    task = TaskFetchMetadata(book_ids, current_user.id, provider_ids=provider_ids)
+    task = TaskFetchMetadata(book_ids, current_user.id, provider_ids=provider_ids,
+                             recorder_factory=metadata_history.make_recorder_factory())  # F7: history
     WorkerThread.add(current_user.name, task)
     return make_response(jsonify(task_id=str(task.id), books=len(task.book_ids)), 202)
 
@@ -211,3 +228,86 @@ def metadata_bulk_status(task_id):
         return make_response(jsonify(task_id=str(task.id), status=task.stat, progress=task.progress,
                                      counts=task.counts(), results=task.results))
     abort(404)
+
+
+# F7 (#9): per-book results of a bulk fetch, its change history, and undo
+
+def _find_bulk_task(task_id):
+    """(task, user name) of a bulk fetch still known to the worker, else (None, None)."""
+    for queued in WorkerThread.get_instance().tasks:
+        if str(queued.task.id) == task_id and isinstance(queued.task, TaskFetchMetadata):
+            return queued.task, queued.user
+    return None, None
+
+
+def _check_bulk_access(task_id):
+    """Returns the in-memory task (or None); aborts with 404/403 like the status route."""
+    task, user_name = _find_bulk_task(task_id)
+    owner_id = metadata_history.task_owner(task_id)
+    if task is None and owner_id is None:
+        abort(404)
+    if current_user.role_admin():
+        return task
+    if task is not None and user_name == current_user.name:
+        return task
+    if task is None and owner_id == current_user.id:
+        return task
+    abort(403)
+
+
+@meta.route("/metadata/bulk/<task_id>/view", methods=["GET"])
+@user_login_required
+def metadata_bulk_view(task_id):
+    task = _check_bulk_access(task_id)
+    rows = metadata_history.task_history(task_id)
+    books = {}
+    for entry in (task.results if task is not None else []):
+        books[entry["book_id"]] = {"book_id": entry["book_id"], "title": entry.get("title", ""),
+                                   "result": entry["result"], "score": entry.get("score"),
+                                   "source": entry.get("source", ""), "error": entry.get("error", ""),
+                                   "changes": []}
+    undoable = 0
+    found_books = {}
+    for row in rows:
+        if row.book_id not in found_books:
+            found_books[row.book_id] = calibre_db.get_book(row.book_id)
+        found = found_books[row.book_id]
+        book = books.get(row.book_id)
+        if book is None:
+            book = books[row.book_id] = {"book_id": row.book_id, "title": found.title if found else "",
+                                         "result": "applied", "score": row.score, "source": row.source,
+                                         "error": "", "changes": []}
+        # kept: changed again after the task, so an undo leaves it alone
+        kept = not row.reverted and found is not None and metadata_history.changed_since(row, found)
+        undoable += 1 if not row.reverted and not kept else 0
+        book["changes"].append({"field": row.field, "old_value": row.old_value, "new_value": row.new_value,
+                                "reverted": row.reverted, "kept": kept})
+    running = task is not None and task.stat in (STAT_WAITING, STAT_STARTED)
+    can_undo = undoable > 0 and not running and (current_user.role_edit() or current_user.role_admin())
+    return render_title_template("metadata_bulk.html", title="Metadata fetch results", page="metadata_bulk",
+                                 task_id=task_id, task=task, books=list(books.values()), running=running,
+                                 can_undo=can_undo, counts=task.counts() if task is not None else None)
+
+
+@meta.route("/metadata/bulk/<task_id>/revert", methods=["POST"])
+@user_login_required
+def metadata_bulk_revert(task_id):
+    if not (current_user.role_edit() or current_user.role_admin()):
+        abort(403)
+    task = _check_bulk_access(task_id)
+    if task is not None and task.stat in (STAT_WAITING, STAT_STARTED):
+        return make_response(jsonify(error="The task is still running"), 409)
+    summary = metadata_history.revert_task(task_id, calibre_db)
+    return make_response(jsonify(task_id=task_id, **summary))
+
+
+@meta.route("/metadata/bulk/history", methods=["GET"])
+@user_login_required
+def metadata_bulk_history():
+    """The user's bulk fetches that changed something (admins see everyone's), newest first."""
+    tasks = metadata_history.list_tasks(None if current_user.role_admin() else current_user.id)
+    names = dict(ub.session.query(ub.User.id, ub.User.name).all())
+    for entry in tasks:
+        entry["user_name"] = names.get(entry["user_id"], entry["user_id"])
+    return render_title_template("metadata_bulk_history.html", title="Metadata fetch history",
+                                 page="metadata_bulk_history", tasks=tasks)
