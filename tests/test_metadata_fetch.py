@@ -60,27 +60,6 @@ def test_parse_pubdate(mf, text, expected):
     assert mf._parse_pubdate(text) == expected
 
 
-def test_score_isbn_match_is_full(mf):
-    item = {"title": "아무 제목", "authors": [], "isbn": "9788954651134"}
-    assert mf.temporary_score(item, record("다른 제목", [], identifiers={"isbn": "978-89-546-5113-4"})) == 1.0
-
-
-def test_score_same_title_and_author(mf):
-    item = {"title": "채식주의자", "authors": ["한강"], "isbn": ""}
-    assert mf.temporary_score(item, record("채식주의자", ["한강"])) == 1.0
-
-
-def test_score_other_book_stays_below_threshold(mf):
-    item = {"title": "채식주의자", "authors": ["한강"], "isbn": ""}
-    assert mf.temporary_score(item, record("해리 포터와 마법사의 돌", ["J.K. 롤링"])) < mf.DEFAULT_THRESHOLD
-
-
-def test_score_without_author_uses_title_only(mf):
-    """리뷰 5번: 저자가 없는 책이 항상 검토 대기(최대 0.7)가 되지 않아야 한다."""
-    item = {"title": "채식주의자", "authors": [], "isbn": ""}
-    assert mf.temporary_score(item, record("채식주의자", ["한강"])) == 1.0
-
-
 def test_unknown_author_is_not_an_author(mf):
     assert mf.known_authors(["Unknown", "알 수 없음", "한강", ""]) == ["한강"]
 
@@ -90,17 +69,20 @@ def test_unknown_author_is_not_an_author(mf):
 # ---------------------------------------------------------------------------
 
 class FakeProvider:
-    def __init__(self, pid, records=None, error=None, active=True):
+    def __init__(self, pid, records=None, error=None, active=True, none=False):
         self.__id__ = pid
         self.active = active
         self.records = records or []
         self.error = error
+        self.none = none
         self.queries = []
 
     def search(self, query, generic_cover="", locale="en"):
         self.queries.append(query)
         if self.error:
             raise self.error
+        if self.none:
+            return None
         return list(self.records)
 
 
@@ -117,19 +99,55 @@ def providers(monkeypatch, app):
 ITEM = {"book_id": 1, "title": "채식주의자", "authors": ["한강"], "isbn": ""}
 
 
-def test_search_sorts_by_score_and_uses_title_and_author(mf, providers):
-    good = record("채식주의자", ["한강"])
+def test_search_uses_f3_search_book(mf, providers, monkeypatch):
+    """F3(#5) search_book()에 서재 책 정보와 사용자 제공처 설정을 그대로 넘긴다."""
+    from cps.services import book_search
+    calls = []
+
+    def fake_search_book(isbn, title, authors, provider_ids=None):
+        calls.append((isbn, title, authors, provider_ids))
+        return [("record", 0.9)]
+    monkeypatch.setattr(book_search, "search_book", fake_search_book)
+    assert mf.default_search(dict(ITEM, isbn="9788936434595"), provider_ids={"kakao"}) == [("record", 0.9)]
+    assert calls == [("9788936434595", "채식주의자", ["한강"], {"kakao"})]
+
+
+def test_search_sorts_by_f3_score(mf, providers):
+    good = record("채식주의자", ["한강"], publisher="창비")
     bad = record("전혀 다른 책", ["누구"])
     p, = providers(FakeProvider("a", [bad, good]))
     result = mf.default_search(ITEM)
     assert [r.title for r, _ in result] == ["채식주의자", "전혀 다른 책"]
-    assert p.queries == ["채식주의자 한강"]
+    assert result[0][1] >= mf.DEFAULT_THRESHOLD > result[1][1]
+    assert p.queries == ["채식주의자"]  # F3: 저자는 검색어에 붙이지 않고 점수에만 쓴다
 
 
-def test_search_prefers_isbn_query(mf, providers):
+def test_search_cleans_title_with_f2(mf, providers):
     p, = providers(FakeProvider("a"))
-    mf.default_search(dict(ITEM, isbn="9788936434595"))
-    assert p.queries == ["9788936434595"]
+    mf.default_search(dict(ITEM, title="채식주의자 (개정판)"))
+    assert p.queries == ["채식주의자"]
+
+
+def test_search_isbn_first_then_title(mf, providers):
+    p, = providers(FakeProvider("a"))
+    mf.default_search(dict(ITEM, isbn="978-89-364-3459-5"))
+    assert p.queries == ["9788936434595", "채식주의자"]  # ISBN으로 아무것도 없으면 제목으로 다시
+
+
+def test_search_isbn_match_reaches_threshold(mf, providers):
+    """ISBN이 있는 책: 같은 ISBN 결과는 기준을 넘고, ISBN이 다른 같은 제목 책보다 앞선다."""
+    same = record("채식주의자", ["한강"], identifiers={"isbn": "978-89-364-3459-5"})
+    other_edition = record("채식주의자", ["한강"], identifiers={"isbn": "9788936433598"})
+    providers(FakeProvider("a", [other_edition, same]))
+    result = mf.default_search(dict(ITEM, isbn="9788936434595"))
+    assert result[0][0].identifiers["isbn"] == "9788936434595"  # F3가 합치면서 ISBN-13으로 정리한 사본
+    assert result[0][1] >= mf.DEFAULT_THRESHOLD > result[1][1]
+
+
+def test_search_without_author_can_reach_threshold(mf, providers):
+    """리뷰 5번: 저자가 없는 책도 제목이 맞으면 자동 적용 기준을 넘을 수 있다."""
+    providers(FakeProvider("a", [record("채식주의자", ["한강"])]))
+    assert mf.default_search(dict(ITEM, authors=[]))[0][1] >= mf.DEFAULT_THRESHOLD
 
 
 def test_search_honours_user_provider_choice(mf, providers):
@@ -137,6 +155,18 @@ def test_search_honours_user_provider_choice(mf, providers):
     on, off, inactive = providers(FakeProvider("on"), FakeProvider("off"), FakeProvider("x", active=False))
     mf.default_search(ITEM, provider_ids={"on", "x"})
     assert on.queries and not off.queries and not inactive.queries
+
+
+def test_search_skips_provider_without_key(mf, providers):
+    """F8(#19): API 키가 없는 제공처는 부르지 않는다 (F3 search_book이 거른다)."""
+    keyless = FakeProvider("kakao")
+    keyless.is_configured = lambda: False
+    ok, _ = providers(FakeProvider("ok"), keyless)
+    mf.default_search(ITEM)
+    assert ok.queries and not keyless.queries
+    providers(keyless)
+    with pytest.raises(mf.SearchUnavailable):
+        mf.default_search(ITEM)
 
 
 def test_search_one_provider_error_is_tolerated(mf, providers):
@@ -151,15 +181,34 @@ def test_search_all_providers_failing_is_an_error(mf, providers):
         mf.default_search(ITEM)
 
 
+def test_search_provider_returning_none_is_an_error(mf, providers):
+    """F4(#31): 카카오·국립중앙도서관은 요청이 실패하면 None을 돌려준다. '결과 0건'으로 보면 안 된다."""
+    providers(FakeProvider("a", records=None, none=True))
+    with pytest.raises(mf.SearchUnavailable):
+        mf.default_search(ITEM)
+
+
+def test_search_none_from_one_provider_keeps_the_others(mf, providers):
+    providers(FakeProvider("a", none=True), FakeProvider("ok", [record("채식주의자", ["한강"])]))
+    assert len(mf.default_search(ITEM)) == 1
+
+
 def test_search_with_no_enabled_provider_is_an_error(mf, providers):
     providers(FakeProvider("a"))
     with pytest.raises(mf.SearchUnavailable):
         mf.default_search(ITEM, provider_ids=set())
 
 
+def test_search_unavailable_is_f3s(mf):
+    from cps.services import book_search
+    assert mf.SearchUnavailable is book_search.SearchUnavailable
+
+
 def test_search_empty_query_returns_nothing(mf, providers):
-    providers(FakeProvider("a"))
+    p, = providers(FakeProvider("a"))
     assert mf.default_search({"title": "", "authors": [], "isbn": ""}) == []
+    assert mf.default_search({"title": " ", "authors": [], "isbn": ""}, provider_ids=set()) == []  # 오류 아님
+    assert p.queries == []
 
 
 # ---------------------------------------------------------------------------
@@ -292,6 +341,37 @@ def test_task_stops_when_cancelled(mf, app, calibre_library):
     task.search = cancelling
     task.run(None)
     assert task.stat == STAT_ENDED and len(task.results) < len(ids)
+
+
+def test_task_end_to_end_with_f3_search(mf, providers, calibre_library, calibre_session):
+    """가짜 제공처 → F3 search_book() → F6 적용까지 실제로 한 번에 돈다."""
+    from cps import db
+
+    class ByTitle(FakeProvider):
+        def search(self, query, generic_cover="", locale="en"):
+            self.queries.append(query)
+            if query == "채식주의자":
+                return [record("채식주의자", ["한강"], publisher="창비", publishedDate="2007-10-30")]
+            if query == "아몬드":
+                return [record("아몬드 큰글자도서", ["다른 사람"], publisher="X")]
+            return []
+    providers(ByTitle("kakao"))
+    ids = calibre_library["books"]
+    task = mf.TaskFetchMetadata([ids["채식주의자"], ids["아몬드"], ids["존재하지않는책제목xyzqw"]], user_id=1)
+    task.run(None)
+    assert [(e["result"], e["source"]) for e in task.results] == [("applied", "fake"), ("pending", "fake"), ("no_match", "")]
+    assert task.results[0]["score"] >= mf.DEFAULT_THRESHOLD > task.results[1]["score"]
+    book = calibre_session.query(db.Books).filter(db.Books.id == ids["채식주의자"]).one()
+    calibre_session.refresh(book)
+    assert [p.name for p in book.publishers] == ["창비"]
+
+
+def test_task_reports_failed_when_providers_return_none(mf, providers, calibre_library):
+    """F4(#31) 이후 제공처 실패(None)는 '결과 없음'이 아니라 '실패'로 보인다."""
+    providers(FakeProvider("kakao", none=True), FakeProvider("nlgo", none=True))
+    task = mf.TaskFetchMetadata([calibre_library["books"]["채식주의자"]], user_id=1)
+    task.run(None)
+    assert task.results[0]["result"] == "failed"
 
 
 def test_task_uses_the_users_providers(mf, providers):

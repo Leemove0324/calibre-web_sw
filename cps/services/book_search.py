@@ -238,7 +238,10 @@ def _ask_all(providers, query_for, locale):
             except Exception:  # 제공처 하나가 고장 나도 나머지 결과는 쓴다
                 errors += 1
                 continue
-            records.extend(r for r in (found or []) if r)
+            if found is None:  # F4(#31): 요청이 실패한 제공처는 None을 돌려준다 ("결과 0건"과 다름)
+                errors += 1
+                continue
+            records.extend(r for r in found if r)
     return records, asked, errors
 
 

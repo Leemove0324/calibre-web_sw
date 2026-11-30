@@ -18,8 +18,8 @@
 
 """F6: fetch metadata for many books in one background task.
 
-Flow per book: build a query (ISBN first, else title + authors) -> search the
-providers -> take the best scored candidate -> if its score reaches the
+Flow per book: search the providers through F3's search_book() (ISBN first, else the
+title cleaned by F2; merged and scored by F3) -> take the best scored candidate -> if its score reaches the
 threshold, fill the book's EMPTY fields with it; otherwise leave the book
 "pending review" for a person to check.
 
@@ -31,12 +31,11 @@ import concurrent.futures
 import functools
 import re
 from datetime import datetime, timezone
-from difflib import SequenceMatcher
 
-from babel import Locale
 from flask_babel import lazy_gettext as N_
 
 from cps import app, config, db, logger
+from cps.services import book_search
 from cps.services.worker import CalibreTask, STAT_CANCELLED, STAT_ENDED
 
 log = logger.create()
@@ -73,26 +72,6 @@ def _clean_isbn(value):
     return re.sub(r"[^0-9Xx]", "", value or "").upper()
 
 
-def temporary_score(item, record):
-    """Placeholder score in [0, 1] until F3 (result merge and ranking) is ready.
-
-    An exact ISBN match scores 1.0. Otherwise 70% title similarity plus 30%
-    author overlap.
-    """
-    isbn = _clean_isbn(item.get("isbn"))
-    if isbn and _clean_isbn((record.identifiers or {}).get("isbn")) == isbn:
-        return 1.0
-    title_score = SequenceMatcher(None, _normalize(item.get("title")), _normalize(record.title)).ratio()
-    wanted = {_normalize(a) for a in item.get("authors", []) if a}
-    if not wanted:
-        # No known author: judge by the title alone, so these books are not always
-        # "pending review" (with authors the best possible score would be 0.7 < theta).
-        return round(title_score, 4)
-    found = {_normalize(a) for a in (record.authors or []) if a}
-    author_score = len(wanted & found) / len(wanted)
-    return round(0.7 * title_score + 0.3 * author_score, 4)
-
-
 # Calibre stores "Unknown" when a book has no author; it must not count as an author.
 UNKNOWN_AUTHORS = {"unknown", "알수없음"}
 
@@ -105,45 +84,24 @@ class SearchFailed(str):
     """Marks a search that raised, carrying its message (kept apart from an empty result)."""
 
 
-class SearchUnavailable(Exception):
-    """No provider could be asked (all disabled) or every provider asked raised an error."""
+# F3 raises this when no provider could be asked or every provider failed; the task
+# then reports "failed" instead of a misleading "no match".
+SearchUnavailable = book_search.SearchUnavailable
 
 
 def default_search(item, provider_ids=None):
     """Search the enabled providers for one book and return [(record, score)], best first.
 
-    provider_ids: ids the user switched on (None = every active provider), the same
-    choice /metadata/search honours. Runs outside a web request, so it calls the
-    provider classes directly. F3 will replace this with its search_book() function.
-    Raises SearchUnavailable when nothing could be searched, so the task reports
-    "failed" instead of a misleading "no match".
+    Uses F3's search_book() (#5): ISBN first, then the title cleaned by F2, results of the
+    same book merged and scored in [0, 1] by F3's formula. provider_ids: ids the user switched
+    on (None = every active provider), the same choice /metadata/search honours.
+    Raises SearchUnavailable (see above).
     """
-    from cps.search_metadata import cl  # late import: search_metadata imports this module
-
-    query = item.get("isbn") or " ".join([item.get("title", "")] + item.get("authors", [])).strip()
-    if not query:
+    isbn = item.get("isbn") or ""
+    title = item.get("title") or ""
+    if not isbn.strip() and not title.strip():
         return []
-    locale = Locale("ko")  # providers expect a babel Locale (they read .language from it)
-    records = []
-    asked = errors = 0
-    for provider in cl:
-        if not provider.active or (provider_ids is not None and provider.__id__ not in provider_ids):
-            continue
-        asked += 1
-        try:
-            found = provider.search(query, "", locale)
-        except Exception as ex:  # one broken provider must not stop the whole task
-            errors += 1
-            log.warning("Metadata provider %s failed: %s", provider.__id__, ex)
-            continue
-        records.extend(r for r in (found or []) if r)
-    if asked == 0:
-        raise SearchUnavailable("No metadata provider is enabled")
-    if not records and errors == asked:
-        raise SearchUnavailable("Every metadata provider failed")
-    scored = [(record, temporary_score(item, record)) for record in records]
-    scored.sort(key=lambda pair: pair[1], reverse=True)
-    return scored
+    return book_search.search_book(isbn, title, item.get("authors") or [], provider_ids=provider_ids)
 
 
 # ---------------------------------------------------------------------------
