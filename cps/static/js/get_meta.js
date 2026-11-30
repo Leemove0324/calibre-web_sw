@@ -161,6 +161,8 @@ $(function () {
         });
         $("<button type='button' class='btn btn-default'>").text(msg.cancel).appendTo(panel)
             .on("click", function () { panel.empty().hide(); });
+        // 아래쪽 후보를 눌러도 비교 표가 보이도록 표 위치로 스크롤한다 (#13 리뷰 의견)
+        if (panel[0].scrollIntoView) panel[0].scrollIntoView({behavior: "smooth", block: "start"});
     }
 
     function doSearch (keyword) {
