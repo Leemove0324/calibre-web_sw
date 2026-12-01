@@ -93,6 +93,7 @@ python scripts/eval/score.py eval/results/raw/A_test_*.jsonl
 ```
 
 - `collect.py`는 화면의 "메타데이터 가져오기"와 같은 경로(`POST /metadata/search`)로 검색한다. 그래서 조건별로 코드가 달라도 같은 스크립트를 쓴다.
+- 같은 조건의 수정본을 비교할 때는 `--condition D-fix`처럼 접미사를 붙인다 (결과 파일 이름에 그대로 쓰임).
 - `--providers`에 적은 제공처만 켜고 나머지는 끈다. 실행이 끝나면 원래대로 되돌린다.
 - `--only T01,T02`로 몇 권만 시험해 볼 수 있다.
 - `--pause`(기본 0.5초)는 질의 사이 쉬는 시간이다. 제공처 호출 제한(Google 429 등)에 대비한 것이다.
