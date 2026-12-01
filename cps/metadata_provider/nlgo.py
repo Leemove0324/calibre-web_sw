@@ -89,7 +89,7 @@ class NationalLibrary(Metadata):
             documents = results.json().get("docs", [])
         except Exception as e:
             log.warning(e)
-            return []
+            return None  # 실패는 None으로 알린다(빈 목록은 "결과 없음")
 
         for result in documents:
             val.append(
