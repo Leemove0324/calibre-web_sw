@@ -8,4 +8,6 @@ eval/results/raw/B_test_20261129-125147.jsonl,B,test,"google,amazon,comicvine,do
 eval/results/raw/C_test_20261129-125533.jsonl,C,test,"google,amazon,comicvine,douban,lubimyczytac,kakao,nlgo",2026-11-29T12:55:33+09:00,50,0,0,0.92,0.96,6.98,0.9907,1.0,3.371,0,7,True
 eval/results/raw/D-main_test_20261130-143129.jsonl,D-main,test,"google,amazon,comicvine,douban,lubimyczytac,kakao,nlgo",2026-11-30T14:31:29+09:00,50,0,0,0.9,0.98,7.0,1.0,1.0,5.435,0,6,True
 eval/results/raw/D-main_test_20261130-144916.jsonl,D-main,test,"google,amazon,comicvine,douban,lubimyczytac,kakao,nlgo",2026-11-30T14:49:16+09:00,50,0,0,0.9,0.98,7.0,1.0,1.0,2.986,0,6,True
+eval/results/raw/D-main_test_20261130-152542.jsonl,D-main,test,"google,amazon,comicvine,douban,lubimyczytac,kakao,nlgo",2026-11-30T15:25:42+09:00,50,0,0,0.9,0.98,7.0,1.0,1.0,4.391,0,6,True
+eval/results/raw/D-main_test_20261201-162357.jsonl,D-main,test,"google,amazon,comicvine,douban,lubimyczytac,kakao,nlgo",2026-12-01T16:23:57+09:00,50,0,0,0.92,0.98,7.0,0.9954,1.0,4.664,0,6,True
 eval/results/raw/D_test_20261129-125834.jsonl,D,test,"google,amazon,comicvine,douban,lubimyczytac,kakao,nlgo",2026-11-29T12:58:34+09:00,50,0,0,0.8,0.92,6.98,0.9947,1.0,4.571,1,6,True
